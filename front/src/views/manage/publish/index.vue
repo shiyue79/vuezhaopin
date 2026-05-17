@@ -613,6 +613,9 @@
         Object.assign(form, {
           jobName: job.name,
           industry: job.industry,
+          salaryMin: job.salaryMin,
+          salaryMax: job.salaryMax,
+          salaryBonus: job.salaryBonus,
           location: job.city,
           headcount: job.num,
           experience: job.exp,

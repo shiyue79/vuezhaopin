@@ -140,7 +140,7 @@ export function handleError(error: AxiosError<ErrorResponse>): never {
   // 处理 HTTP 状态码错误
   const message =
     statusCode && statusCode !== 401
-      ? getErrorMessage(statusCode)
+      ? errorMessage || getErrorMessage(statusCode)
       : errorMessage || $t('httpMsg.requestFailed')
   throw new HttpError(message, statusCode || ApiStatus.error, {
     data: error.response.data,
