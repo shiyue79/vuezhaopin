@@ -7,10 +7,52 @@ export interface JobListParams {
   city?: string
   education?: string
   experience?: string
+  salaryMin?: number
+  companySize?: string
+  jobType?: string
+  industry?: string
+}
+
+export interface PositionParams {
+  page?: number
+  size?: number
+  work?: string
+  city?: string
+  education?: string
+  experience?: string
   salary?: number
 }
 
 export interface JobItem {
+  id: number
+  title: string
+  company: string
+  companyId: number
+  companySize: string
+  companyLocation: string
+  city: string
+  industry: string
+  industryCode: string
+  education: string
+  experience: string
+  salaryMin: number
+  salaryMax: number
+  salaryBonus: number
+  salary: string
+  jobType: string
+  headcount: number
+  description: string
+  tags: string[]
+  staff: string
+  staffId: number
+  status: string
+  urgency: string
+  publishTime: string
+  delete: number
+  keyList: string
+}
+
+export interface PositionItem {
   id: number
   name: string
   industry: string
@@ -43,6 +85,16 @@ export interface JobListResponse {
   }
 }
 
+export interface PositionResponse {
+  jobs: PositionItem[]
+  pagination: {
+    current: number
+    current_page: number
+    total: number
+    total_pages?: number
+  }
+}
+
 // 行业数据类型
 export interface IndustryItem {
   code: string
@@ -65,6 +117,18 @@ export function fetchGetJobList(params: JobListParams) {
   return request.get<JobListResponse>({
     url: '/myApp/jobs/joblist/',
     params
+  })
+}
+
+/**
+ * 求职者获取岗位详情
+ * @param id 岗位ID
+ * @returns 岗位数据
+ */
+export function fetchGetJobListDetail(id: number) {
+  return request.post<JobItem>({
+    url: '/myApp/jobs/jobDetail/',
+    data: { id }
   })
 }
 
@@ -113,12 +177,12 @@ export function fetchUpdateJob(data: any) {
 }
 
 /**
- * 获取岗位详情
+ * 招聘者获取岗位详情
  * @param id 岗位ID
  * @returns 岗位数据
  */
 export function fetchGetJobDetail(id: number) {
-  return request.post<JobItem>({
+  return request.post<PositionItem>({
     url: '/myApp/jobs/detail/',
     data: { id }
   })
@@ -129,8 +193,8 @@ export function fetchGetJobDetail(id: number) {
  * @param params 查询参数
  * @returns 岗位列表数据
  */
-export function fetchGetPositionList(params: JobListParams) {
-  return request.get<JobListResponse>({
+export function fetchGetPositionList(params: PositionParams) {
+  return request.get<PositionResponse>({
     url: '/myApp/jobs/positionList/',
     params
   })
@@ -191,5 +255,17 @@ export function fetchGetIndustryTree() {
 export function fetchGetIndustryFlat() {
   return request.get<IndustryItem[]>({
     url: '/myApp/industry/tree/'
+  })
+}
+
+/**
+ * 投递岗位
+ * @param jobId 岗位ID
+ * @returns 响应结果
+ */
+export function fetchApplyForJob(jobId: number) {
+  return request.post<any>({
+    url: '/myApp/applications/apply/',
+    data: { id: jobId }
   })
 }

@@ -270,11 +270,11 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch } from 'vue'
+  import { ref, computed, watch, onUnmounted } from 'vue'
+  import { useRouter } from 'vue-router'
   import {
     ElTag,
     ElMessage,
-    ElMessageBox,
     ElButton,
     ElSpace,
     ElRow,
@@ -291,6 +291,7 @@
 
   defineOptions({ name: 'TalentSearch' })
 
+  const router = useRouter()
   const tableStore = useTableStore()
   const searchBarRef = ref()
   const detailVisible = ref(false)
@@ -599,21 +600,26 @@
 
   // 联系候选人
   const contactTalent = () => {
-    if (currentTalent.value?.mobile) {
-      ElMessageBox.confirm(
-        `确定要联系候选人"${currentTalent.value.realName || currentTalent.value.username}"吗？`,
-        '提示',
-        {
-          confirmButtonText: '确定',
-          cancelButtonText: '取消',
-          type: 'info'
-        }
-      )
-        .then(() => {
-          ElMessage.success('已发送联系邀请')
-          detailVisible.value = false
+    if (currentTalent.value) {
+      // 将候选人信息存储到 sessionStorage
+      sessionStorage.setItem(
+        'chatTargetUser',
+        JSON.stringify({
+          id: currentTalent.value.id,
+          username: currentTalent.value.realName || currentTalent.value.username,
+          avatar: currentTalent.value.avatar,
+          account: 'user',
+          online: currentTalent.value.isOnline || false
         })
-        .catch(() => {})
+      )
+
+      // 添加跳转标记
+      sessionStorage.setItem('from_talent_page', 'true')
+
+      // 跳转到聊天页面
+      router.push({ name: 'Chat' })
+      detailVisible.value = false
+      ElMessage.success('已跳转到聊天页面')
     } else {
       ElMessage.warning('该候选人暂未填写联系方式')
     }
@@ -634,6 +640,13 @@
 
   // 初始化
   getData()
+
+  // 页面卸载时清空 sessionStorage
+  onUnmounted(() => {
+    // 清空可能遗留的目标用户信息
+    sessionStorage.removeItem('chatTargetUser')
+    sessionStorage.removeItem('from_talent_page')
+  })
 </script>
 
 <style scoped lang="scss">

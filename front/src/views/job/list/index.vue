@@ -1,93 +1,75 @@
-<!-- 岗位列表页面 -->
 <template>
-  <div class="job-list-page art-full-height">
-    <ElCard class="search-card mb-4">
-      <ElForm :model="searchForm" inline>
-        <div class="form-row">
-          <ElFormItem label="意向岗位">
-            <ElInput v-model="searchForm.work" placeholder="请输入意向岗位名称" clearable />
-          </ElFormItem>
-          <ElFormItem label="意向城市">
-            <ElInput v-model="searchForm.city" placeholder="请输入意向城市" clearable />
-          </ElFormItem>
-          <ElFormItem label="最低薪资(k)">
-            <ElInputNumber v-model="searchForm.salary" :min="0" placeholder="请输入" />
-          </ElFormItem>
-        </div>
-        <div class="form-row">
-          <ElFormItem label="学历">
-            <ElSelect
-              v-model="searchForm.education"
-              placeholder="请选择"
-              clearable
-              class="wider-select"
-            >
-              <ElOption v-for="item in educationOptions" :key="item" :label="item" :value="item" />
-            </ElSelect>
-          </ElFormItem>
-          <ElFormItem label="工作经验">
-            <ElSelect
-              v-model="searchForm.experience"
-              placeholder="请选择"
-              clearable
-              class="wider-select"
-            >
-              <ElOption v-for="item in experienceOptions" :key="item" :label="item" :value="item" />
-            </ElSelect>
-          </ElFormItem>
-          <ElFormItem>
-            <ElSpace>
-              <ElButton type="primary" @click="handleSearch">查询</ElButton>
-              <ElButton @click="handleReset">重置</ElButton>
-            </ElSpace>
-          </ElFormItem>
-        </div>
-      </ElForm>
-    </ElCard>
+  <div class="view-positions-page art-full-height">
+    <!-- 搜索栏 -->
+    <ArtSearchBar
+      ref="searchBarRef"
+      v-model="searchForm"
+      :items="formItems"
+      :is-expand="true"
+      :show-expand="true"
+      @search="handleSearch"
+      @reset="handleReset"
+    />
 
     <ElCard class="art-table-card">
-      <div class="job-list-header mb-4">
-        <h3 class="page-title">岗位列表</h3>
-      </div>
+      <!-- 岗位列表 -->
+      <div v-loading="loading" class="job-list-wrapper">
+        <div v-for="job in data" :key="job.id" class="job-card" @click="handleViewDetail(job)">
+          <div class="job-card-left">
+            <!-- 岗位标题和薪资 -->
+            <div class="job-header">
+              <h3 class="job-title">
+                {{ job.title }}
+                <span v-if="job.urgency === 'high' || job.urgency === 'urgent'" class="urgent-tag">
+                  急聘
+                </span>
+              </h3>
+              <span class="job-salary">{{ job.salary }}</span>
+            </div>
 
-      <div v-loading="loading" class="job-list">
-        <div v-for="item in jobList" :key="item.id" class="job-item">
-          <div class="job-header">
-            <h4 class="job-title">{{ item.title }}</h4>
-            <span class="job-salary">{{ item.salary }}</span>
-          </div>
-          <div class="job-info">
-            <div class="info-row">
-              <i class="ri-map-pin-line"></i>
-              <span>{{ item.location }} {{ item.exp }} {{ item.edu }}</span>
+            <!-- 经验学历标签 -->
+            <div class="job-tags">
+              <ElTag size="small" effect="plain">{{ job.experience }}</ElTag>
+              <ElTag size="small" effect="plain">{{ job.education }}</ElTag>
             </div>
-            <div class="info-row">
-              <span class="keywords">{{ item.keyList }}</span>
-            </div>
-            <div class="info-row">
-              <i class="ri-building-line"></i>
-              <span>{{ item.company }}</span>
-            </div>
-            <div class="info-row tags">
-              <ElTag size="small">{{ item.comSize }}</ElTag>
-              <ElTag v-for="(tag, index) in item.comTag" :key="index" size="small">
-                {{ tag }}
-              </ElTag>
+
+            <!-- 公司信息 -->
+            <div class="company-info">
+              <div class="company-name">
+                {{ job.company }}
+              </div>
+              <div class="company-details">
+                <span>{{ job.industry }}</span>
+                <span v-if="job.companySize">·</span>
+                <span>{{ job.companySize }}</span>
+              </div>
             </div>
           </div>
-          <div class="job-action">
-            <ElButton type="primary" @click="handleViewDetail(item.href)"> 查看详情</ElButton>
+
+          <!-- 右侧招聘者信息 -->
+          <div class="job-card-right">
+            <div class="recruiter-info">
+              <div class="recruiter-name">{{ job.staff }}</div>
+              <div class="recruiter-title">招聘者</div>
+            </div>
+            <ElButton type="warning" round size="small" @click.stop="handleApply(job)" v-ripple>
+              聊一聊
+            </ElButton>
           </div>
         </div>
-
-        <ElEmpty v-if="!loading && jobList.length === 0" description="暂无数据" />
       </div>
 
-      <div v-if="total > 0" class="pagination-wrapper mt-4">
+      <!-- 空状态 -->
+      <ElEmpty v-if="!loading && data.length === 0" description="暂无符合条件的岗位" class="mt-10">
+        <ElButton type="primary" @click="handleReset">重置筛选条件</ElButton>
+      </ElEmpty>
+
+      <!-- 分页 -->
+      <div class="mt-6 flex justify-end" v-if="data.length > 0">
         <ElPagination
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          :total="total"
+          v-model:current-page="pagination.current"
+          v-model:page-size="pagination.size"
+          :total="pagination.total"
           :page-sizes="[10, 20, 50, 100]"
           layout="total, sizes, prev, pager, next, jumper"
           @size-change="handleSizeChange"
@@ -99,222 +81,434 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, reactive, onMounted } from 'vue'
-  import { ElMessage } from 'element-plus'
-  import { fetchGetJobList, fetchGetEducationOptions, fetchGetExperienceOptions } from '@/api/job'
-  import type { JobListParams, JobItem } from '@/api/job'
+  import { ref, computed, onMounted, onActivated, onUnmounted } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { ElTag, ElButton, ElEmpty, ElPagination, ElMessage } from 'element-plus'
+  import { useTable } from '@/hooks/core/useTable'
+  import ArtSearchBar from '@/components/core/forms/art-search-bar/index.vue'
+  import {
+    fetchGetJobList,
+    fetchGetIndustryFlat,
+    fetchGetEducationOptions,
+    fetchGetExperienceOptions,
+    type JobItem
+  } from '@/api/job'
 
-  defineOptions({ name: 'JobList' })
+  defineOptions({ name: 'ViewJobList' })
 
-  const searchForm = reactive({
+  const router = useRouter()
+  const searchBarRef = ref()
+
+  // 搜索表单
+  const searchForm = ref({
     work: '',
     city: '',
+    industry: '',
     education: '',
     experience: '',
-    salary: undefined as number | undefined
+    salaryMin: undefined as number | undefined,
+    salaryMax: undefined as number | undefined,
+    companySize: '',
+    jobType: '',
+    sortField: 'publishTime',
+    sortOrder: 'desc'
   })
 
-  const educationOptions = ref<string[]>([])
-  const experienceOptions = ref<string[]>([])
-  const jobList = ref<JobItem[]>([])
-  const loading = ref(false)
-  const total = ref(0)
-  const currentPage = ref(1)
-  const pageSize = ref(10)
+  const industryOptions = ref<any[]>([])
+  const educationOptions = ref<any[]>([])
+  const experienceOptions = ref<any[]>([])
+  const companySizeOptions = ref([
+    { label: '不限', value: '' },
+    { label: '0-20人', value: '0-20' },
+    { label: '20-99人', value: '20-99' },
+    { label: '100-499人', value: '100-499' },
+    { label: '500-999人', value: '500-999' },
+    { label: '1000人以上', value: '1000+' }
+  ])
 
-  const getEducationOptions = async () => {
-    try {
-      const res = await fetchGetEducationOptions()
-      educationOptions.value = res || []
-    } catch (error) {
-      console.error('获取学历选项失败:', error)
-    }
-  }
+  const jobTypeOptions = ref([
+    { label: '全职', value: 'full-time' },
+    { label: '兼职', value: 'part-time' },
+    { label: '实习', value: 'internship' },
+    { label: '远程', value: 'remote' }
+  ])
 
-  const getExperienceOptions = async () => {
-    try {
-      const res = await fetchGetExperienceOptions()
-      experienceOptions.value = res || []
-    } catch (error) {
-      console.error('获取工作经验选项失败:', error)
-    }
-  }
-
-  const getJobList = async () => {
-    loading.value = true
-    try {
-      const params: JobListParams = {
-        page: currentPage.value,
-        size: pageSize.value,
-        ...searchForm
+  // 表单配置
+  const formItems = computed(() => [
+    {
+      label: '岗位名称',
+      key: 'work',
+      type: 'input',
+      placeholder: '请输入岗位名称',
+      clearable: true
+    },
+    {
+      label: '工作城市',
+      key: 'city',
+      type: 'input',
+      placeholder: '请输入工作城市',
+      clearable: true
+    },
+    {
+      label: '行业',
+      key: 'industry',
+      type: 'select',
+      props: {
+        placeholder: '请选择行业',
+        options: industryOptions.value,
+        clearable: true
       }
+    },
+    {
+      label: '学历要求',
+      key: 'education',
+      type: 'select',
+      props: {
+        placeholder: '请选择学历',
+        options: educationOptions.value,
+        clearable: true
+      }
+    },
+    {
+      label: '工作经验',
+      key: 'experience',
+      type: 'select',
+      props: {
+        placeholder: '请选择经验',
+        options: experienceOptions.value,
+        clearable: true
+      }
+    },
+    {
+      label: '薪资下限',
+      key: 'salaryMin',
+      type: 'number',
+      props: {
+        placeholder: '最低（K）',
+        min: 0,
+        controls: false,
+        style: 'width: 100%'
+      }
+    },
+    {
+      label: '公司规模',
+      key: 'companySize',
+      type: 'select',
+      props: {
+        placeholder: '请选择公司规模',
+        options: companySizeOptions.value,
+        clearable: true
+      }
+    },
+    {
+      label: '工作性质',
+      key: 'jobType',
+      type: 'select',
+      props: {
+        placeholder: '请选择工作性质',
+        options: jobTypeOptions.value,
+        clearable: true
+      }
+    }
+  ])
 
-      Object.keys(params).forEach((key) => {
-        if (
-          params[key as keyof JobListParams] === '' ||
-          params[key as keyof JobListParams] === undefined
-        ) {
-          delete params[key as keyof JobListParams]
-        }
-      })
+  // 加载行业选项
+  const loadIndustryOptions = async () => {
+    try {
+      const data = await fetchGetIndustryFlat()
+      if (Array.isArray(data)) {
+        const topLevelIndustries = data.filter((item) => !item.parent_code)
+        industryOptions.value = topLevelIndustries.map((item) => ({
+          label: item.name,
+          value: item.name
+        }))
+      } else {
+        industryOptions.value = []
+      }
+    } catch (error) {
+      console.error('加载行业选项失败:', error)
+    }
+  }
 
-      const res = await fetchGetJobList(params)
-      jobList.value = res.list || []
-      total.value = res.total || 0
+  // 加载学历选项
+  const loadEducationOptions = async () => {
+    try {
+      const data = await fetchGetEducationOptions()
+      if (Array.isArray(data)) {
+        educationOptions.value = data.map((item: string) => ({
+          label: item,
+          value: item
+        }))
+      }
+    } catch (error) {
+      console.error('加载学历选项失败:', error)
+    }
+  }
+
+  // 加载经验选项
+  const loadExperienceOptions = async () => {
+    try {
+      const data = await fetchGetExperienceOptions()
+      if (Array.isArray(data)) {
+        experienceOptions.value = data.map((item: string) => ({
+          label: item,
+          value: item
+        }))
+      }
+    } catch (error) {
+      console.error('加载经验选项失败:', error)
+    }
+  }
+
+  // 显示数据类型
+  interface JobDisplayItem {
+    id: number
+    title: string
+    company: string
+    companySize: string
+    industry: string
+    city: string
+    education: string
+    experience: string
+    salaryMin: number
+    salaryMax: number
+    salaryBonus: number
+    salary: string
+    jobType: string
+    headcount: number
+    tags: string[]
+    staff: string
+    staffId: number
+    status: string
+    urgency: string
+    publishTime: string
+  }
+
+  // 调用后端API获取岗位列表
+  const fetchJobList = async (params: any) => {
+    try {
+      const response = await fetchGetJobList(params)
+      const jobList = (response.jobs || []).map((job: JobItem) => ({
+        id: job.id,
+        title: job.title,
+        company: job.company,
+        companyId: job.companyId,
+        companySize: job.companySize,
+        industry: job.industry,
+        city: job.city,
+        education: job.education,
+        experience: job.experience,
+        salaryMin: job.salaryMin,
+        salaryMax: job.salaryMax,
+        salaryBonus: job.salaryBonus,
+        salary: job.salary,
+        jobType: job.jobType,
+        headcount: job.headcount,
+        tags: job.tags || [],
+        staff: job.staff,
+        staffId: job.staffId,
+        status: job.status,
+        urgency: job.urgency,
+        publishTime: job.publishTime
+      }))
+
+      return {
+        list: jobList,
+        total: response.pagination?.total || 0
+      }
     } catch (error) {
       console.error('获取岗位列表失败:', error)
-      ElMessage.error('获取岗位列表失败')
-    } finally {
-      loading.value = false
+      return {
+        list: [],
+        total: 0
+      }
     }
   }
 
-  const handleSearch = () => {
-    currentPage.value = 1
-    getJobList()
+  const { data, loading, pagination, getData, handleSizeChange, handleCurrentChange } = useTable({
+    core: {
+      apiFn: fetchJobList,
+      apiParams: {
+        page: 1,
+        size: 10,
+        ...searchForm.value
+      }
+    }
+  })
+
+  // 搜索处理
+  const handleSearch = async (params: any) => {
+    await searchBarRef.value?.validate()
+    Object.assign(searchForm.value, params)
+    getData()
   }
 
   const handleReset = () => {
-    searchForm.work = ''
-    searchForm.city = ''
-    searchForm.education = ''
-    searchForm.experience = ''
-    searchForm.salary = undefined
-    handleSearch()
+    searchForm.value = {
+      work: '',
+      city: '',
+      industry: '',
+      education: '',
+      experience: '',
+      salaryMin: undefined,
+      salaryMax: undefined,
+      companySize: '',
+      jobType: '',
+      sortField: 'publishTime',
+      sortOrder: 'desc'
+    }
+    getData()
   }
 
-  const handleSizeChange = (size: number) => {
-    pageSize.value = size
-    getJobList()
+  // 查看详情
+  const handleViewDetail = (row: JobDisplayItem) => {
+    router.push({
+      path: '/job/detail',
+      query: { id: String(row.id) }
+    })
   }
 
-  const handleCurrentChange = (page: number) => {
-    currentPage.value = page
-    getJobList()
+  // 申请岗位（联系招聘者）
+  const handleApply = (row: JobDisplayItem) => {
+    sessionStorage.setItem(
+      'chatTargetUser',
+      JSON.stringify({
+        id: row.staffId,
+        username: row.staff,
+        avatar: '',
+        account: 'employer',
+        online: true
+      })
+    )
+    sessionStorage.setItem('from_job_page', 'true')
+    router.push({ name: 'Chat' })
+    ElMessage.success('已跳转到聊天页面')
   }
 
-  const handleViewDetail = (href: string) => {
-    window.open(href, '_blank')
-  }
+  // 组件挂载时加载选项
+  onMounted(async () => {
+    await Promise.all([loadIndustryOptions(), loadEducationOptions(), loadExperienceOptions()])
+  })
 
-  onMounted(() => {
-    getEducationOptions()
-    getExperienceOptions()
-    getJobList()
+  // 页面激活时刷新数据
+  onActivated(() => {
+    getData()
+  })
+
+  // 页面卸载时清空 sessionStorage
+  onUnmounted(() => {
+    // 清空可能遗留的目标用户信息
+    sessionStorage.removeItem('chatTargetUser')
+    sessionStorage.removeItem('from_job_page')
   })
 </script>
 
 <style scoped lang="scss">
-  .job-list-page {
-    padding: 20px;
+  .view-positions-page {
+    background-color: var(--el-bg-color-page);
 
-    .search-card {
-      margin-bottom: 16px;
-
-      :deep(.el-form) {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-
-        .form-row {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 16px;
-          align-items: flex-start;
-        }
-
-        .wider-select {
-          width: 200px;
-        }
-      }
-    }
-
-    .job-list-header {
-      .page-title {
-        font-size: 20px;
-        font-weight: 600;
-        margin: 0 0 8px 0;
-        color: var(--el-text-color-primary);
-      }
-
-      .page-desc {
-        font-size: 14px;
-        color: var(--el-text-color-secondary);
-        margin: 0;
-      }
-    }
-
-    .job-list {
+    .job-list-wrapper {
       min-height: 400px;
 
-      .job-item {
+      .job-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
         padding: 20px;
-        margin-bottom: 16px;
-        border: 1px solid var(--el-border-color-light);
+        margin-bottom: 12px;
+        background: var(--el-bg-color);
+        border: 1px solid var(--el-border-color-lighter);
         border-radius: 8px;
-        transition: all 0.3s;
+        cursor: pointer;
+        transition: all 0.3s ease;
 
         &:hover {
-          box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-          border-color: var(--el-color-primary);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+          border-color: var(--el-color-primary-light-7);
+          transform: translateY(-2px);
         }
 
-        .job-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 16px;
+        .job-card-left {
+          flex: 1;
 
-          .job-title {
-            font-size: 18px;
-            font-weight: 600;
-            margin: 0;
-            color: var(--el-text-color-primary);
-          }
-
-          .job-salary {
-            font-size: 18px;
-            font-weight: 600;
-            color: #409eff;
-          }
-        }
-
-        .job-info {
-          .info-row {
+          .job-header {
             display: flex;
             align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+
+            .job-title {
+              margin: 0;
+              font-size: 18px;
+              font-weight: 600;
+              color: var(--el-text-color-primary);
+
+              .urgent-tag {
+                display: inline-block;
+                padding: 2px 8px;
+                margin-left: 8px;
+                font-size: 12px;
+                font-weight: normal;
+                color: #fff;
+                background: #ff6b35;
+                border-radius: 4px;
+              }
+            }
+
+            .job-salary {
+              font-size: 18px;
+              font-weight: 600;
+              color: #ff6b35;
+            }
+          }
+
+          .job-tags {
+            display: flex;
             gap: 8px;
             margin-bottom: 12px;
+          }
+
+          .company-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
             font-size: 14px;
             color: var(--el-text-color-regular);
 
-            i {
-              font-size: 16px;
-              color: var(--el-text-color-secondary);
+            .company-name {
+              font-weight: 500;
             }
 
-            .keywords {
+            .company-details {
+              display: flex;
+              gap: 4px;
               color: var(--el-text-color-secondary);
-            }
-
-            &.tags {
-              flex-wrap: wrap;
-              gap: 8px;
             }
           }
         }
 
-        .job-action {
+        .job-card-right {
           display: flex;
-          justify-content: flex-end;
-          margin-top: 16px;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 8px;
+
+          .recruiter-info {
+            text-align: right;
+
+            .recruiter-name {
+              font-size: 14px;
+              font-weight: 500;
+              color: var(--el-text-color-primary);
+            }
+
+            .recruiter-title {
+              font-size: 12px;
+              color: var(--el-text-color-secondary);
+            }
+          }
         }
       }
-    }
-
-    .pagination-wrapper {
-      display: flex;
-      justify-content: center;
     }
   }
 </style>
