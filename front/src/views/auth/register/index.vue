@@ -63,9 +63,9 @@
 
             <div class="mt-5 text-sm text-g-600">
               <span>{{ $t('register.hasAccount') }}</span>
-              <RouterLink class="text-theme" :to="{ name: 'Login' }">{{
-                $t('register.toLogin')
-              }}</RouterLink>
+              <RouterLink class="text-theme" :to="{ name: 'Login' }"
+                >{{ $t('register.toLogin') }}
+              </RouterLink>
             </div>
           </ElForm>
         </div>

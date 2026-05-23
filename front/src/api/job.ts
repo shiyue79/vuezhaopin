@@ -49,7 +49,39 @@ export interface JobItem {
   urgency: string
   publishTime: string
   delete: number
-  keyList: string
+}
+
+export interface JobDetail {
+  id: number
+  title: string
+  company: string
+  companyId: number
+  companySize: string
+  companyLocation: string
+  companyDescription: string
+  city: string
+  industry: string
+  industryCode: string
+  education: string
+  experience: string
+  salaryMin: number
+  salaryMax: number
+  salaryBonus: number
+  salary: string
+  jobType: string
+  headcount: number
+  description: string
+  tags: string[]
+  staff: string
+  staffId: number
+  status: string
+  urgency: string
+  publishTime: string
+  delete: number
+  recruiterAvatar?: string
+  recruiterOnline?: boolean
+  certified?: boolean
+  isFavorited?: boolean
 }
 
 export interface PositionItem {
@@ -126,7 +158,7 @@ export function fetchGetJobList(params: JobListParams) {
  * @returns 岗位数据
  */
 export function fetchGetJobListDetail(id: number) {
-  return request.post<JobItem>({
+  return request.post<JobDetail>({
     url: '/myApp/jobs/jobDetail/',
     data: { id }
   })
@@ -267,5 +299,53 @@ export function fetchApplyForJob(jobId: number) {
   return request.post<any>({
     url: '/myApp/applications/apply/',
     data: { id: jobId }
+  })
+}
+
+/**
+ * 收藏岗位
+ * @param jobId 岗位ID
+ * @returns 响应结果
+ */
+export function fetchFavoriteJob(jobId: number) {
+  return request.post<any>({
+    url: '/myApp/jobs/favorite/',
+    data: { id: jobId }
+  })
+}
+
+/**
+ * 取消收藏岗位
+ * @param jobId 岗位ID
+ * @returns 响应结果
+ */
+export function fetchUnfavoriteJob(jobId: number) {
+  return request.post<any>({
+    url: '/myApp/jobs/unfavorite/',
+    data: { id: jobId }
+  })
+}
+
+/**
+ * 获取收藏岗位列表
+ * @param params 查询参数
+ * @returns 收藏岗位列表
+ */
+export function fetchGetFavoriteJobs(params: JobListParams) {
+  return request.get<JobListResponse>({
+    url: '/myApp/jobs/favoriteList/',
+    params
+  })
+}
+
+/**
+ * 获取浏览历史列表
+ * @param params 查询参数
+ * @returns 浏览历史列表
+ */
+export function fetchGetViewHistory(params: JobListParams) {
+  return request.get<JobListResponse>({
+    url: '/myApp/jobs/viewHistory/',
+    params
   })
 }

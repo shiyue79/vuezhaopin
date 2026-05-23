@@ -11,7 +11,7 @@
       @reset="handleReset"
     />
 
-    <ElCard class="art-table-card">
+    <ElCard class="art-table-card job-list-card">
       <!-- 岗位列表 -->
       <div v-loading="loading" class="job-list-wrapper">
         <div v-for="job in data" :key="job.id" class="job-card" @click="handleViewDetail(job)">
@@ -52,9 +52,21 @@
               <div class="recruiter-name">{{ job.staff }}</div>
               <div class="recruiter-title">招聘者</div>
             </div>
-            <ElButton type="warning" round size="small" @click.stop="handleApply(job)" v-ripple>
-              聊一聊
-            </ElButton>
+            <div class="action-buttons">
+              <ElButton
+                :type="job.isFavorited ? 'danger' : 'default'"
+                size="small"
+                @click.stop="handleFavorite(job)"
+                v-ripple
+                class="favorite-btn"
+              >
+                <span v-if="job.isFavorited" class="heart-icon filled">❤️</span>
+                <span v-else class="heart-icon">🤍</span>
+              </ElButton>
+              <ElButton type="warning" round size="small" @click.stop="handleApply(job)" v-ripple>
+                聊一聊
+              </ElButton>
+            </div>
           </div>
         </div>
       </div>
@@ -65,7 +77,7 @@
       </ElEmpty>
 
       <!-- 分页 -->
-      <div class="mt-6 flex justify-end" v-if="data.length > 0">
+      <div class="pagination-wrapper">
         <ElPagination
           v-model:current-page="pagination.current"
           v-model:page-size="pagination.size"
@@ -91,6 +103,8 @@
     fetchGetIndustryFlat,
     fetchGetEducationOptions,
     fetchGetExperienceOptions,
+    fetchFavoriteJob,
+    fetchUnfavoriteJob,
     type JobItem
   } from '@/api/job'
 
@@ -150,13 +164,19 @@
       clearable: true
     },
     {
-      label: '行业',
+      label: '岗位行业',
       key: 'industry',
-      type: 'select',
+      type: 'cascader',
       props: {
         placeholder: '请选择行业',
         options: industryOptions.value,
-        clearable: true
+        clearable: true,
+        props: {
+          value: 'code',
+          label: 'name',
+          children: 'children',
+          emitPath: false // 只返回最后一级的值
+        }
       }
     },
     {
@@ -216,13 +236,18 @@
   const loadIndustryOptions = async () => {
     try {
       const data = await fetchGetIndustryFlat()
-      if (Array.isArray(data)) {
-        const topLevelIndustries = data.filter((item) => !item.parent_code)
-        industryOptions.value = topLevelIndustries.map((item) => ({
-          label: item.name,
-          value: item.name
+      // 处理树形数据，确保 children 字段存在
+      const processTreeData = (nodes: any[]): any[] => {
+        return nodes.map((node) => ({
+          ...node,
+          children: node.children && node.children.length > 0 ? processTreeData(node.children) : []
         }))
+      }
+
+      if (Array.isArray(data)) {
+        industryOptions.value = processTreeData(data)
       } else {
+        console.warn('行业数据格式不正确，期望数组格式:', data)
         industryOptions.value = []
       }
     } catch (error) {
@@ -282,6 +307,7 @@
     status: string
     urgency: string
     publishTime: string
+    isFavorited: boolean
   }
 
   // 调用后端API获取岗位列表
@@ -309,12 +335,13 @@
         staffId: job.staffId,
         status: job.status,
         urgency: job.urgency,
-        publishTime: job.publishTime
+        publishTime: job.publishTime,
+        isFavorited: job.isFavorited || false
       }))
 
       return {
         list: jobList,
-        total: response.pagination?.total || 0
+        total: response.pagination?.total_items || 0
       }
     } catch (error) {
       console.error('获取岗位列表失败:', error)
@@ -325,13 +352,20 @@
     }
   }
 
-  const { data, loading, pagination, getData, handleSizeChange, handleCurrentChange } = useTable({
+  const {
+    data,
+    loading,
+    pagination,
+    getData,
+    handleSizeChange,
+    handleCurrentChange,
+    replaceSearchParams
+  } = useTable({
     core: {
       apiFn: fetchJobList,
       apiParams: {
         page: 1,
-        size: 10,
-        ...searchForm.value
+        size: 10
       }
     }
   })
@@ -339,7 +373,21 @@
   // 搜索处理
   const handleSearch = async (params: any) => {
     await searchBarRef.value?.validate()
+    // 更新搜索表单
     Object.assign(searchForm.value, params)
+    // 过滤掉空值参数
+    const filteredParams: Record<string, any> = {}
+    Object.keys(params).forEach((key) => {
+      const value = params[key]
+      if (value !== '' && value !== undefined && value !== null) {
+        filteredParams[key] = value
+      }
+    })
+
+    console.log('过滤后的参数:', filteredParams)
+
+    // 使用 replaceSearchParams 更新 searchParams（会持久化参数）
+    replaceSearchParams(filteredParams)
     getData()
   }
 
@@ -385,6 +433,24 @@
     ElMessage.success('已跳转到聊天页面')
   }
 
+  // 收藏/取消收藏岗位
+  const handleFavorite = async (row: JobDisplayItem) => {
+    try {
+      if (row.isFavorited) {
+        await fetchUnfavoriteJob(row.id)
+        row.isFavorited = false
+        ElMessage.success('已取消收藏')
+      } else {
+        await fetchFavoriteJob(row.id)
+        row.isFavorited = true
+        ElMessage.success('收藏成功')
+      }
+    } catch (error) {
+      console.error('收藏操作失败:', error)
+      ElMessage.error('操作失败，请重试')
+    }
+  }
+
   // 组件挂载时加载选项
   onMounted(async () => {
     await Promise.all([loadIndustryOptions(), loadEducationOptions(), loadExperienceOptions()])
@@ -407,8 +473,28 @@
   .view-positions-page {
     background-color: var(--el-bg-color-page);
 
+    .job-list-card {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+      margin-top: 12px;
+
+      :deep(.el-card__body) {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 0;
+      }
+    }
+
     .job-list-wrapper {
-      min-height: 400px;
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 0;
+      padding: 16px;
 
       .job-card {
         display: flex;
@@ -507,7 +593,52 @@
               color: var(--el-text-color-secondary);
             }
           }
+
+          .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: 16px;
+
+            .favorite-btn {
+              padding: 6px 10px;
+              border-radius: 20px;
+              font-size: 16px;
+              line-height: 1;
+
+              .heart-icon {
+                display: inline-block;
+                font-size: 18px;
+                transition: all 0.3s ease;
+
+                &.filled {
+                  animation: heartBeat 0.3s ease;
+                }
+              }
+            }
+          }
         }
+      }
+    }
+
+    .pagination-wrapper {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      border-top: 1px solid var(--el-border-color-lighter);
+      background: var(--el-bg-color);
+    }
+
+    @keyframes heartBeat {
+      0% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.3);
+      }
+      100% {
+        transform: scale(1);
       }
     }
   }

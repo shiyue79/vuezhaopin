@@ -53,7 +53,7 @@
         >
           <div class="relative mr-3">
             <ElAvatar :size="40" :src="getFullAvatarUrl(item.user.avatar)">
-              {{ item.user.username.charAt(0) }}
+              {{ (item.user.realname || item.user.username || '').charAt(0) }}
             </ElAvatar>
             <div
               class="absolute right-1 bottom-1 size-2 rounded-full"
@@ -62,7 +62,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex-cb mb-1">
-              <span class="text-sm font-medium">{{ item.user.username }}</span>
+              <span class="text-sm font-medium">{{ item.user.realname || item.user.username }}</span>
               <span class="text-xs text-g-600">{{
                 formatTime(item.last_message?.create_time)
               }}</span>
@@ -86,7 +86,7 @@
     <div class="box-border flex-1 h-full max-md:h-[calc(70%-30px)]">
       <div class="flex-cb pt-4 px-4 pb-0 mb-5">
         <div>
-          <span class="text-base font-medium">{{ selectedConversation?.user.username }}</span>
+          <span class="text-base font-medium">{{ selectedConversation?.user.realname || selectedConversation?.user.username }}</span>
           <div class="flex-c gap-1 mt-1.5">
             <div
               class="w-2 h-2 rounded-full"
@@ -131,7 +131,7 @@
                 >
                   <span class="font-medium">
                     {{
-                      isCurrentUserSender(message) ? '我' : message.sender_info?.username || '对方'
+                      isCurrentUserSender(message) ? '我' : message.sender_info?.realname || '对方'
                     }}
                   </span>
                   <span class="text-g-600">{{ formatMessageTime(message.create_time) }}</span>
@@ -274,9 +274,10 @@
   // 过滤后的对话列表
   const filteredConversations = computed(() => {
     if (!searchQuery.value) return conversations.value
-    return conversations.value.filter((item) =>
-      item.user.username.toLowerCase().includes(searchQuery.value.toLowerCase())
-    )
+    return conversations.value.filter((item) => {
+      const displayName = item.user.realname || item.user.username || ''
+      return displayName.toLowerCase().includes(searchQuery.value.toLowerCase())
+    })
   })
 
   // 格式化时间显示
@@ -310,6 +311,7 @@
           user: {
             id: talent.id,
             username: talent.username,
+            realname: talent.realname,
             account: talent.account,
             avatar: talent.avatar,
             online: talent.online
@@ -505,9 +507,16 @@
     // 0. 先检查是否有跳转标记，如果有则保存目标用户信息
     const fromJobPage = sessionStorage.getItem('from_job_page')
     const fromTalentPage = sessionStorage.getItem('from_talent_page')
+    const fromApplicationPage = sessionStorage.getItem('from_application_page')
+    const fromCandidatePage = sessionStorage.getItem('from_candidate_page')
     let targetUser = null
 
-    if (fromJobPage === 'true' || fromTalentPage === 'true') {
+    if (
+      fromJobPage === 'true' ||
+      fromTalentPage === 'true' ||
+      fromApplicationPage === 'true' ||
+      fromCandidatePage === 'true'
+    ) {
       const stored = sessionStorage.getItem('chatTargetUser')
       if (stored) {
         try {
@@ -561,8 +570,32 @@
         selectConversation(conversations.value[0])
       }
     }
+    // 6. 如果从投递列表页面跳转过来，自动选中模拟对话
+    else if (fromApplicationPage === 'true') {
+      // 清除标记
+      sessionStorage.removeItem('from_application_page')
 
-    // 6. 启动轮询
+      // 优先选中模拟对话，如果没有则选中第一个
+      if (mockConversation.value) {
+        selectConversation(mockConversation.value as any)
+      } else if (conversations.value.length > 0) {
+        selectConversation(conversations.value[0])
+      }
+    }
+    // 7. 如果从候选人管理页面跳转过来，自动选中模拟对话
+    else if (fromCandidatePage === 'true') {
+      // 清除标记
+      sessionStorage.removeItem('from_candidate_page')
+
+      // 优先选中模拟对话，如果没有则选中第一个
+      if (mockConversation.value) {
+        selectConversation(mockConversation.value as any)
+      } else if (conversations.value.length > 0) {
+        selectConversation(conversations.value[0])
+      }
+    }
+
+    // 8. 启动轮询
     startPolling()
   })
 
@@ -571,9 +604,16 @@
     // 0. 先检查是否有跳转标记
     const fromJobPage = sessionStorage.getItem('from_job_page')
     const fromTalentPage = sessionStorage.getItem('from_talent_page')
+    const fromApplicationPage = sessionStorage.getItem('from_application_page')
+    const fromCandidatePage = sessionStorage.getItem('from_candidate_page')
     let targetUser = null
 
-    if (fromJobPage === 'true' || fromTalentPage === 'true') {
+    if (
+      fromJobPage === 'true' ||
+      fromTalentPage === 'true' ||
+      fromApplicationPage === 'true' ||
+      fromCandidatePage === 'true'
+    ) {
       const stored = sessionStorage.getItem('chatTargetUser')
       if (stored) {
         try {
@@ -605,6 +645,16 @@
     // 如果从人才管理页面跳转过来，重新选中
     else if (fromTalentPage === 'true' && mockConversation.value) {
       sessionStorage.removeItem('from_talent_page')
+      selectConversation(mockConversation.value as any)
+    }
+    // 如果从投递列表页面跳转过来，重新选中
+    else if (fromApplicationPage === 'true' && mockConversation.value) {
+      sessionStorage.removeItem('from_application_page')
+      selectConversation(mockConversation.value as any)
+    }
+    // 如果从候选人管理页面跳转过来，重新选中
+    else if (fromCandidatePage === 'true' && mockConversation.value) {
+      sessionStorage.removeItem('from_candidate_page')
       selectConversation(mockConversation.value as any)
     }
   })

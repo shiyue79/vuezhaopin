@@ -5,17 +5,42 @@
       <div class="job-header-section">
         <div class="job-header-content">
           <div class="job-basic-info">
-            <h1 class="job-title">
-              {{ jobDetail.title }}
-              <ElTag
-                v-if="jobDetail.urgency === 'high' || jobDetail.urgency === 'urgent'"
-                type="danger"
-                size="small"
+            <div class="job-title-salary">
+              <h1 class="job-title">
+                {{ jobDetail.title }}
+                <ElTag
+                  v-if="jobDetail.urgency === 'high' || jobDetail.urgency === 'urgent'"
+                  type="danger"
+                  size="small"
+                >
+                  急聘
+                </ElTag>
+              </h1>
+              <div class="job-salary">{{ jobDetail.salary }}</div>
+            </div>
+
+            <div class="action-buttons">
+              <ElButton
+                :type="isFavorited ? 'danger' : 'default'"
+                size="large"
+                @click="handleFavorite"
+                v-ripple
               >
-                急聘
-              </ElTag>
-            </h1>
-            <div class="job-salary">{{ jobDetail.salary }}</div>
+                <span v-if="isFavorited" class="heart-icon filled">❤️</span>
+                <span v-else class="heart-icon">🤍</span>
+                {{ isFavorited ? '已收藏' : '收藏' }}
+              </ElButton>
+              <ElButton
+                type="warning"
+                size="large"
+                :disabled="hasApplied"
+                @click="handleApply"
+                v-ripple
+              >
+                <ArtSvgIcon icon="ri:send-plane-line" class="mr-1" />
+                {{ hasApplied ? '已投递' : '投递' }}
+              </ElButton>
+            </div>
           </div>
 
           <div class="job-meta-info">
@@ -58,24 +83,6 @@
               {{ tag }}
             </ElTag>
           </div>
-
-          <!-- 投递按钮 -->
-          <div class="action-buttons">
-            <ElButton
-              type="warning"
-              size="large"
-              :disabled="hasApplied"
-              @click="handleApply"
-              v-ripple
-            >
-              <ArtSvgIcon icon="ri:send-plane-line" class="mr-1" />
-              {{ hasApplied ? '已投递' : '投递' }}
-            </ElButton>
-            <ElButton size="large" @click="handleChat" v-ripple>
-              <ArtSvgIcon icon="ri:message-line" class="mr-1" />
-              聊一聊
-            </ElButton>
-          </div>
         </div>
 
         <!-- 招聘者信息卡片 -->
@@ -109,22 +116,31 @@
         <div class="description-content" v-html="formatDescription(jobDetail.description)"></div>
       </div>
 
-      <!-- 其他信息 -->
-      <div class="other-info-section" v-if="jobDetail.industry">
-        <h2 class="section-title">其他信息</h2>
-        <div class="info-item">
-          <span class="info-label">行业要求：</span>
-          <span class="info-value">{{ jobDetail.industry }}</span>
-        </div>
-      </div>
-
       <!-- 公司简介 -->
       <div class="company-section" v-if="jobDetail.companyDescription">
         <h2 class="section-title">公司简介</h2>
-        <div class="company-content">
-          <p>{{ jobDetail.companyDescription }}</p>
-          <ElButton type="primary" link v-if="jobDetail.companyDescription.length > 200">
-            查看全部
+        <div class="company-header">
+          <div class="company-name">{{ jobDetail.company }}</div>
+          <div class="company-meta">
+            <span class="meta-tag" v-if="jobDetail.companySize">
+              <ArtSvgIcon icon="ri:team-line" />
+              {{ jobDetail.companySize }}
+            </span>
+            <span class="meta-tag" v-if="jobDetail.companyLocation">
+              <ArtSvgIcon icon="ri:map-pin-line" />
+              {{ jobDetail.companyLocation }}
+            </span>
+          </div>
+        </div>
+        <div class="company-description">
+          <p>{{ formattedCompanyDescription }}</p>
+          <ElButton
+            v-if="stripHtmlTags(jobDetail.companyDescription).length > 300"
+            type="primary"
+            link
+            @click="showFullDescription = !showFullDescription"
+          >
+            {{ showFullDescription ? '收起' : '查看全部' }}
           </ElButton>
         </div>
       </div>
@@ -133,10 +149,17 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, onMounted } from 'vue'
+  import { ref, onMounted, computed } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { ElTag, ElButton, ElMessage } from 'element-plus'
-  import { fetchGetJobListDetail, fetchApplyForJob, type JobItem } from '@/api/job'
+  import {
+    fetchGetJobListDetail,
+    fetchApplyForJob,
+    fetchFavoriteJob,
+    fetchUnfavoriteJob,
+    type JobDetail
+  } from '@/api/job'
+  import meAvatar from '@imgs/avatar/avatar5.webp'
 
   defineOptions({ name: 'JobDetail' })
 
@@ -144,7 +167,7 @@
   const router = useRouter()
 
   const jobId = ref<number>(0)
-  const jobDetail = ref<JobItem>({
+  const jobDetail = ref<JobDetail>({
     id: 0,
     title: '',
     company: '',
@@ -170,7 +193,6 @@
     urgency: '',
     publishTime: '',
     delete: 0,
-    keyList: '',
     companyDescription: '',
     recruiterAvatar: '',
     recruiterOnline: false,
@@ -178,16 +200,24 @@
   })
 
   const hasApplied = ref(false)
+  const isFavorited = ref(false)
   const avatarError = ref(false)
+  const showFullDescription = ref(false)
+
+  // 获取 API 基础 URL
+  const apiBaseUrl = import.meta.env.VITE_API_URL || ''
 
   // 获取完整头像 URL
-  const getFullAvatarUrl = (avatarPath?: string): string => {
-    if (!avatarPath || avatarError.value) return ''
+  const getFullAvatarUrl = (avatarPath?: string | null): string => {
+    if (!avatarPath) return ''
+    // 如果已经是完整 URL（以 http 开头），直接返回
     if (avatarPath.startsWith('http://') || avatarPath.startsWith('https://')) {
       return avatarPath
     }
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin
-    return `${baseUrl}${avatarPath.startsWith('/') ? avatarPath : '/' + avatarPath}`
+    // 如果是相对路径，拼接 API 基础 URL
+    const baseUrl = apiBaseUrl.replace(/\/$/, '') // 移除末尾的斜杠
+    const path = avatarPath.startsWith('/') ? avatarPath : `/${avatarPath}`
+    return `${baseUrl}${path}`
   }
 
   // 处理头像加载错误
@@ -210,6 +240,22 @@
     return desc.replace(/\n/g, '<br>')
   }
 
+  // 移除HTML标签
+  const stripHtmlTags = (html: string): string => {
+    if (!html) return ''
+    const tmp = document.createElement('div')
+    tmp.innerHTML = html
+    return tmp.textContent || tmp.innerText || ''
+  }
+
+  // 格式化公司简介（限制显示长度）
+  const formattedCompanyDescription = computed(() => {
+    const desc = stripHtmlTags(jobDetail.value.companyDescription)
+    if (!desc) return ''
+    if (showFullDescription.value) return desc
+    return desc.length > 300 ? desc.substring(0, 300) + '...' : desc
+  })
+
   // 加载岗位详情
   const loadJobDetail = async () => {
     const id = route.query.id as string
@@ -225,7 +271,7 @@
       const data = await fetchGetJobListDetail(jobId.value)
       jobDetail.value = {
         id: data.id,
-        title: data.title || data.name,
+        title: data.title,
         company: data.company,
         companyId: data.companyId || 0,
         companySize: data.companySize || '',
@@ -233,35 +279,54 @@
         city: data.city,
         industry: data.industry,
         industryCode: data.industryCode || '',
-        education: data.education || data.edu,
-        experience: data.experience || data.exp,
+        education: data.education,
+        experience: data.experience,
         salaryMin: data.salaryMin,
         salaryMax: data.salaryMax,
         salaryBonus: data.salaryBonus || 0,
         salary: data.salary || `${data.salaryMin}-${data.salaryMax}k`,
         jobType: data.jobType || '',
-        headcount: data.headcount || data.num || 0,
-        description: data.description || data.content || '',
+        headcount: data.headcount || 0,
+        description: data.description || '',
         tags: data.tags || [],
         staff: data.staff,
         staffId: data.staffId || 0,
+        recruiterAvatar: data.recruiterAvatar || '',
         status: data.status,
         urgency: data.urgency,
-        publishTime: data.publishTime || data.time || '',
+        publishTime: data.publishTime || '',
         delete: data.delete || 0,
-        keyList: data.keyList || '',
         companyDescription: data.companyDescription || '',
-        recruiterAvatar: data.recruiterAvatar || '',
-        recruiterOnline: data.recruiterOnline || false,
-        certified: data.certified || false
+        isFavorited: data.isFavorited || false
       }
 
       // 检查是否已投递（可以从 sessionStorage 或后端获取）
       const appliedJobs = JSON.parse(sessionStorage.getItem('appliedJobs') || '[]')
       hasApplied.value = appliedJobs.includes(jobId.value)
+
+      // 从岗位详情数据中获取收藏状态
+      isFavorited.value = data.isFavorited || false
     } catch (error) {
       console.error('获取岗位详情失败:', error)
       ElMessage.error('获取岗位详情失败')
+    }
+  }
+
+  // 收藏/取消收藏
+  const handleFavorite = async () => {
+    try {
+      if (isFavorited.value) {
+        await fetchUnfavoriteJob(jobId.value)
+        isFavorited.value = false
+        ElMessage.success('已取消收藏')
+      } else {
+        await fetchFavoriteJob(jobId.value)
+        isFavorited.value = true
+        ElMessage.success('收藏成功')
+      }
+    } catch (error) {
+      console.error('收藏操作失败:', error)
+      ElMessage.error('操作失败，请重试')
     }
   }
 
@@ -326,23 +391,49 @@
           .job-basic-info {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 24px;
             margin-bottom: 16px;
 
-            .job-title {
-              margin: 0;
-              font-size: 24px;
-              font-weight: 600;
-              color: var(--el-text-color-primary);
+            .job-title-salary {
+              flex: 1;
               display: flex;
               align-items: center;
-              gap: 12px;
+              gap: 24px;
+
+              .job-title {
+                margin: 0;
+                font-size: 24px;
+                font-weight: 600;
+                color: var(--el-text-color-primary);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                white-space: nowrap;
+              }
+
+              .job-salary {
+                font-size: 28px;
+                font-weight: 600;
+                color: #ff6b35;
+                white-space: nowrap;
+              }
             }
 
-            .job-salary {
-              font-size: 28px;
-              font-weight: 600;
-              color: #ff6b35;
+            .action-buttons {
+              display: flex;
+              gap: 12px;
+              flex-shrink: 0;
+
+              .heart-icon {
+                display: inline-block;
+                font-size: 18px;
+                transition: all 0.3s ease;
+
+                &.filled {
+                  animation: heartBeat 0.3s ease;
+                }
+              }
             }
           }
 
@@ -379,11 +470,6 @@
               background: var(--el-fill-color-light);
               border-color: var(--el-border-color-lighter);
             }
-          }
-
-          .action-buttons {
-            display: flex;
-            gap: 12px;
           }
         }
 
@@ -490,12 +576,61 @@
           }
         }
 
-        .company-content {
+        .company-header {
+          margin-bottom: 16px;
+
+          .company-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--el-text-color-primary);
+            margin-bottom: 12px;
+          }
+
+          .company-meta {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+
+            .meta-tag {
+              display: inline-flex;
+              align-items: center;
+              gap: 4px;
+              padding: 4px 12px;
+              background: var(--el-fill-color-light);
+              border-radius: 4px;
+              font-size: 13px;
+              color: var(--el-text-color-regular);
+
+              i {
+                font-size: 14px;
+              }
+            }
+          }
+        }
+
+        .company-description {
           line-height: 1.8;
           color: var(--el-text-color-regular);
           font-size: 14px;
+
+          p {
+            margin: 0;
+            text-indent: 2em;
+          }
         }
       }
+    }
+  }
+
+  @keyframes heartBeat {
+    0% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.3);
+    }
+    100% {
+      transform: scale(1);
     }
   }
 </style>

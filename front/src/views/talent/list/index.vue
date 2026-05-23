@@ -104,18 +104,6 @@
               </div>
             </div>
           </div>
-
-          <!-- 卡片底部 -->
-          <div class="card-footer">
-            <ElButton v-if="item.email" type="primary" size="default" class="contact-button">
-              <ArtSvgIcon icon="ri:mail-line" class="mr-1" />
-              邮件联系
-            </ElButton>
-            <ElButton v-if="item.mobile" type="success" size="default" class="contact-button">
-              <ArtSvgIcon icon="ri:phone-line" class="mr-1" />
-              电话联系
-            </ElButton>
-          </div>
         </div>
 
         <ElEmpty v-if="!loading && data.length === 0" description="暂无数据" />
@@ -207,17 +195,6 @@
                     <label>最后活跃：</label>
                     <span>{{ formatLastActive(currentTalent) }}</span>
                   </div>
-                </div>
-
-                <div class="contact-actions">
-                  <ElButton v-if="currentTalent.mobile" type="primary" class="action-btn">
-                    <ArtSvgIcon icon="ri:phone-line" class="mr-1" />
-                    电话联系
-                  </ElButton>
-                  <ElButton v-if="currentTalent.email" type="success" class="action-btn">
-                    <ArtSvgIcon icon="ri:mail-line" class="mr-1" />
-                    邮件联系
-                  </ElButton>
                 </div>
               </ElCard>
             </ElCol>

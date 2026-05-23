@@ -19,16 +19,6 @@ export const candidateRoutes: AppRouteRecord = {
         keepAlive: true,
         roles: ['R_ADMIN']
       }
-    },
-    {
-      path: 'detail/:id',
-      name: 'CandidateDetail',
-      component: '/candidate/detail',
-      meta: {
-        title: 'menus.candidate.detail',
-        isHide: true,
-        keepAlive: true
-      }
     }
   ]
 }

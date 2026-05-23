@@ -94,10 +94,13 @@
               </ElButton>
             </div>
 
-            <div class="mt-5 text-sm text-gray-600">
+            <div class="mt-5 text-sm text-g-600">
               <span>{{ $t('login.noAccount') }}</span>
-              <RouterLink class="text-theme" :to="{ name: 'Register' }"
-                >{{ $t('login.register') }}
+              <RouterLink
+                class="text-theme ml-1"
+                :to="{ name: formData.account === 'admin' ? 'RegisterAdmin' : 'RegisterUser' }"
+              >
+                {{ $t('login.register') }}
               </RouterLink>
             </div>
           </ElForm>
@@ -167,14 +170,47 @@
   const REMEMBER_PASSWORD_KEY = 'login_remember_password'
 
   onMounted(() => {
+    // 检查是否从注册页面返回（从 sessionStorage 读取）
+    checkFromRegister()
+
     // 加载记住的密码
     const hasRemembered = loadRememberedPassword()
 
-    // 只有在没有记住密码的情况下，才使用默认账号
-    if (!hasRemembered && accountKeys.length > 0) {
+    // 只有在没有记住密码且没有从注册页面返回的情况下，才使用默认账号
+    if (!hasRemembered && !sessionStorage.getItem('from_register')) {
       setupAccount(accountKeys[0])
     }
   })
+
+  /**
+   * 检查是否从注册页面返回
+   */
+  const checkFromRegister = () => {
+    const fromRegister = sessionStorage.getItem('from_register')
+    const accountType = sessionStorage.getItem('account_type')
+    const registeredUsername = sessionStorage.getItem('registered_username')
+
+    console.log('登录页面从 sessionStorage 读取的参数:', { fromRegister, accountType, registeredUsername })
+
+    if (fromRegister === 'true' && accountType) {
+      // 设置账号类型
+      if (accountType === 'admin' || accountType === 'user') {
+        formData.account = accountType
+        console.log('已设置账号类型为:', accountType)
+      }
+
+      // 如果传递了注册的用户名，显示出来
+      if (registeredUsername) {
+        formData.username = registeredUsername
+        console.log('已设置用户名为:', registeredUsername)
+      }
+
+      // 清除 sessionStorage 中的标记
+      sessionStorage.removeItem('from_register')
+      sessionStorage.removeItem('account_type')
+      sessionStorage.removeItem('registered_username')
+    }
+  }
 
   /**
    * 加载记住的密码

@@ -72,7 +72,7 @@
                     value: 'code',
                     label: 'name',
                     children: 'children',
-                    emitPath: false,
+                    emitPath: true,
                     checkStrictly: true
                   }"
                   placeholder="请选择行业"
@@ -531,8 +531,12 @@
         return
       }
 
+      // 处理行业字段：数组格式转为 '父code$子code' 格式
+      const industryValue = Array.isArray(form.industry) ? form.industry.join('$') : form.industry
+
       const submitData = {
         ...form,
+        industry: industryValue,
         id: isEdit.value ? jobId.value : undefined,
         salaryRange: `${form.salaryMin}-${form.salaryMax}K`,
         allWelfare: [...form.welfare, ...form.customWelfare]
@@ -609,17 +613,22 @@
           customWelfareInput.value = customWelfare.join('，')
         }
 
+        // 处理行业字段：'父code$子code' 格式转为数组格式
+        const industryArray = job.industry ? job.industry.split('$') : []
+
         // 将后端数据映射到表单字段
         Object.assign(form, {
           jobName: job.name,
-          industry: job.industry,
+          industry: industryArray.length > 0 ? industryArray : '',
           salaryMin: job.salaryMin,
           salaryMax: job.salaryMax,
           salaryBonus: job.salaryBonus,
           location: job.city,
           headcount: job.num,
+          urgency: job.urgency || 'medium',
           experience: job.exp,
           education: job.edu,
+          jobType: job.jobType || 'full-time',
           description: job.content,
           status: job.status
         })

@@ -220,8 +220,8 @@
           </ElRow>
           <ElRow :gutter="20">
             <ElCol :xs="24" :sm="12">
-              <ElFormItem label="公司所在地" prop="city">
-                <ElInput v-model="form.city" placeholder="如：北京市朝阳区" :disabled="!isEdit" />
+              <ElFormItem label="详细地址" prop="location">
+                <ElInput v-model="form.location" placeholder="请输入详细办公地址" :disabled="!isEdit" />
               </ElFormItem>
             </ElCol>
             <ElCol :xs="24" :sm="12">
@@ -242,10 +242,6 @@
               </ElFormItem>
             </ElCol>
           </ElRow>
-
-          <ElFormItem label="详细地址" prop="location">
-            <ElInput v-model="form.location" placeholder="请输入详细办公地址" :disabled="!isEdit" />
-          </ElFormItem>
 
           <ElFormItem label="公司简介">
             <ArtWangEditor
@@ -297,7 +293,6 @@
     size: '',
     tag: '',
     location: '',
-    city: '',
     content: ''
   })
 
@@ -327,7 +322,6 @@
   const rules = {
     name: [{ required: true, message: '请输入企业名称', trigger: 'blur' }],
     tag: [{ required: true, message: '请选择所属行业', trigger: 'change' }],
-    city: [{ required: true, message: '请输入公司所在地', trigger: 'blur' }],
     size: [{ required: true, message: '请选择公司规模', trigger: 'change' }],
     location: [{ required: true, message: '请输入详细地址', trigger: 'blur' }]
   }
@@ -486,7 +480,6 @@
       formData.append('size', form.size)
       formData.append('tag', form.tag)
       formData.append('location', form.location)
-      formData.append('city', form.city)
       formData.append('content', form.content)
 
       if (logoFile.value) {
@@ -532,7 +525,6 @@
       form.size = data.size || ''
       form.tag = data.tag || ''
       form.location = data.location || ''
-      form.city = data.city || ''
       form.content = data.companyIntro || data.content || ''
       const isDev = import.meta.env.DEV
       const baseUrl = isDev ? 'http://localhost:8000' : ''

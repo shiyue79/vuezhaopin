@@ -9,147 +9,157 @@
       @reset="handleReset"
     />
 
-    <ElCard class="art-table-card">
+    <ElCard class="art-table-card candidate-card">
       <!-- 表格头部 -->
-      <ArtTableHeader :loading="loading" @refresh="refreshData" :showColumnSetting="false">
-        <template #left>
-          <ElSpace wrap>
-            <ElButton @click="handleBatchAction" v-ripple>
-              <ArtSvgIcon icon="ri:list-check-2" class="mr-1" />
-              批量操作
-            </ElButton>
-            <ElButton @click="handleExportCandidates" v-ripple>
-              <ArtSvgIcon icon="ri:download-line" class="mr-1" />
-              导出数据
-            </ElButton>
-          </ElSpace>
-        </template>
-      </ArtTableHeader>
+      <div class="card-header-wrapper">
+        <ArtTableHeader :loading="loading" @refresh="refreshData" :showColumnSetting="false" />
 
-      <!-- 标签页切换 -->
-      <ElTabs v-model="activeTab" @tab-change="handleTabChange" class="mb-4">
-        <ElTabPane name="pending">
-          <template #label>
-            <span class="pending-tab">待处理 ({{ pendingCount }})</span>
-          </template>
-        </ElTabPane>
-        <ElTabPane name="viewed">
-          <template #label>
-            <span>已查看 ({{ viewedCount }})</span>
-          </template>
-        </ElTabPane>
-        <ElTabPane name="interviewing">
-          <template #label>
-            <span>面试中 ({{ interviewingCount }})</span>
-          </template>
-        </ElTabPane>
-        <ElTabPane name="finalPass">
-          <template #label>
-            <span>面试通过 ({{ finalPassCount }})</span>
-          </template>
-        </ElTabPane>
-        <ElTabPane name="hired">
-          <template #label>
-            <span>已录用 ({{ hiredCount }})</span>
-          </template>
-        </ElTabPane>
-        <ElTabPane name="archived">
-          <template #label>
-            <span>淘汰 ({{ archivedCount }})</span>
-          </template>
-        </ElTabPane>
-      </ElTabs>
+        <!-- 标签页切换 -->
+        <ElTabs v-model="activeTab" @tab-change="handleTabChange" class="card-tabs">
+          <ElTabPane name="pending">
+            <template #label>
+              <span class="pending-tab">待处理 ({{ pendingCount }})</span>
+            </template>
+          </ElTabPane>
+          <ElTabPane name="viewed">
+            <template #label>
+              <span>已查看 ({{ viewedCount }})</span>
+            </template>
+          </ElTabPane>
+          <ElTabPane name="interviewing">
+            <template #label>
+              <span>面试中 ({{ interviewingCount }})</span>
+            </template>
+          </ElTabPane>
+          <ElTabPane name="finalPass">
+            <template #label>
+              <span>面试通过 ({{ finalPassCount }})</span>
+            </template>
+          </ElTabPane>
+          <ElTabPane name="hired">
+            <template #label>
+              <span>已录用 ({{ hiredCount }})</span>
+            </template>
+          </ElTabPane>
+          <ElTabPane name="archived">
+            <template #label>
+              <span>淘汰 ({{ archivedCount }})</span>
+            </template>
+          </ElTabPane>
+          <ElTabPane name="rejected">
+            <template #label>
+              <span>被拒绝 ({{ rejectedCount }})</span>
+            </template>
+          </ElTabPane>
+        </ElTabs>
+      </div>
 
-      <!-- 表格 -->
-      <ArtTable
-        :loading="loading"
-        :data="data"
-        :columns="columns"
-        :pagination="pagination"
-        @selection-change="handleSelectionChange"
-        @pagination:size-change="handleSizeChange"
-        @pagination:current-change="handleCurrentChange"
-      >
-        <!-- 状态列 -->
-        <template #status="{ row }">
-          <ElTag :type="getStatusConfig(row.status).type" effect="light">
-            {{ getStatusConfig(row.status).text }}
-          </ElTag>
-        </template>
-
-        <!-- 面试阶段列 -->
-        <template #interviewStage="{ row }">
-          <div v-if="row.interview_stages && row.interview_stages.length > 0" class="stage-steps">
-            <ElSteps :active="getCurrentStageIndex(row)" direction="horizontal" simple>
-              <ElStep
-                v-for="(stage, index) in row.interview_stages"
-                :key="index"
-                :title="stage.name"
-                :status="getStageStatus(row.current_stage_index, index)"
-              />
-            </ElSteps>
-            <div class="stage-info">
-              <span class="current-stage">{{ getCurrentStageName(row) }}</span>
-            </div>
-          </div>
-          <span v-else class="text-gray-400">未安排</span>
-        </template>
-
-        <!-- 标签列 -->
-        <template #tags="{ row }">
-          <div class="tag-list">
-            <ElTag
-              v-for="tag in row.tags_list"
-              :key="tag"
-              size="small"
-              closable
-              @close="handleRemoveTag(row, tag)"
-            >
-              {{ tag }}
+      <!-- 表格容器 -->
+      <div class="table-wrapper">
+        <!-- 表格 -->
+        <ArtTable :loading="loading" :data="data" :columns="columns" :show-table-header="true">
+          <!-- 状态列 -->
+          <template #status="{ row }">
+            <ElTag :type="getStatusConfig(row.status).type" effect="light">
+              {{ getStatusConfig(row.status).text }}
             </ElTag>
-            <ElButton
-              link
-              type="primary"
-              size="small"
-              @click="handleAddTag(row)"
-              class="add-tag-btn"
-            >
-              + 添加
-            </ElButton>
-          </div>
-        </template>
+          </template>
 
-        <!-- 操作列 -->
-        <template #operation="{ row }">
-          <ElSpace wrap>
-            <ElButton link type="primary" @click="handleViewDetail(row)">查看</ElButton>
+          <!-- 面试阶段列 -->
+          <template #interviewStage="{ row }">
+            <div v-if="row.interview_stages && row.interview_stages.length > 0" class="stage-steps">
+              <ElSteps :active="getCurrentStageIndex(row)" direction="horizontal" simple>
+                <ElStep
+                  v-for="(stage, index) in row.interview_stages"
+                  :key="index"
+                  :title="stage.name"
+                  :status="getStageStatus(row.current_stage_index, index)"
+                />
+              </ElSteps>
+              <div class="stage-info">
+                <span class="current-stage">{{ getCurrentStageName(row) }}</span>
+              </div>
+            </div>
+            <span v-else class="text-gray-400">未安排</span>
+          </template>
 
-            <!-- 待处理/已查看 -->
-            <template v-if="canArrangeInterview(row)">
-              <ElButton link type="warning" @click="handleArrangeInterview(row)">安排面试</ElButton>
-              <ElButton link type="danger" @click="handleArchive(row)">淘汰</ElButton>
-            </template>
+          <!-- 标签列 -->
+          <template #tags="{ row }">
+            <div class="tag-list">
+              <ElTag
+                v-for="tag in row.tags_list"
+                :key="tag"
+                size="small"
+                closable
+                @close="handleRemoveTag(row, tag)"
+              >
+                {{ tag }}
+              </ElTag>
+              <ElButton
+                link
+                type="primary"
+                size="small"
+                @click="handleAddTag(row)"
+                class="add-tag-btn"
+              >
+                + 添加
+              </ElButton>
+            </div>
+          </template>
 
-            <!-- 面试中 -->
-            <template v-if="row.status === 'interviewing'">
-              <ElButton link type="warning" @click="handleAdvanceStage(row)">面试评价</ElButton>
-              <ElButton link type="danger" @click="handleArchive(row)">淘汰</ElButton>
-            </template>
+          <!-- 操作列 -->
+          <template #operation="{ row }">
+            <ElSpace wrap>
+              <ElButton link type="primary" @click="handleViewDetail(row)">查看</ElButton>
 
-            <!-- 面试通过 -->
-            <template v-if="canHire(row)">
-              <ElButton link type="success" @click="handleHire(row)">录用</ElButton>
-              <ElButton link type="warning" @click="handleArrangeNextRound(row)">推进阶段</ElButton>
-              <ElButton link type="danger" @click="handleArchive(row)">淘汰</ElButton>
-            </template>
+              <!-- 待处理/已查看 -->
+              <template v-if="canArrangeInterview(row)">
+                <ElButton link type="warning" @click="handleArrangeInterview(row)"
+                  >安排面试
+                </ElButton>
+                <ElButton link type="danger" @click="handleArchive(row)">淘汰</ElButton>
+              </template>
 
-            <!-- 已录用/淘汰 -->
-            <template v-if="row.status === 'hired' || row.status === 'archived'">
-              <span class="text-gray-400">-</span>
-            </template>
-          </ElSpace>
-        </template>
-      </ArtTable>
+              <!-- 面试中 -->
+              <template v-if="row.status === 'interviewing'">
+                <ElButton link type="warning" @click="handleAdvanceStage(row)">面试评价</ElButton>
+                <ElButton link type="danger" @click="handleArchive(row)">淘汰</ElButton>
+              </template>
+
+              <!-- 面试通过 -->
+              <template v-if="canHire(row)">
+                <ElButton link type="success" @click="handleHire(row)">录用</ElButton>
+                <ElButton link type="warning" @click="handleArrangeNextRound(row)"
+                  >推进阶段
+                </ElButton>
+                <ElButton link type="danger" @click="handleArchive(row)">淘汰</ElButton>
+              </template>
+
+              <!-- 已录用/淘汰/被拒绝 -->
+              <template
+                v-if="
+                  row.status === 'hired' || row.status === 'archived' || row.status === 'rejected'
+                "
+              >
+                <span class="text-gray-400">-</span>
+              </template>
+            </ElSpace>
+          </template>
+        </ArtTable>
+      </div>
+
+      <!-- 分页 -->
+      <div class="pagination-wrapper">
+        <ElPagination
+          v-model:current-page="pagination.current"
+          v-model:page-size="pagination.size"
+          :total="pagination.total"
+          :page-sizes="[10, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+      </div>
     </ElCard>
 
     <!-- 淘汰对话框 -->
@@ -288,9 +298,15 @@
           <template #header>
             <div class="card-header">
               <h3>基本信息</h3>
-              <ElTag :type="getStatusConfig(currentCandidate.status).type" size="large">
-                {{ getStatusConfig(currentCandidate.status).text }}
-              </ElTag>
+              <div class="header-actions">
+                <ElTag :type="getStatusConfig(currentCandidate.status).type" size="large">
+                  {{ getStatusConfig(currentCandidate.status).text }}
+                </ElTag>
+                <ElButton type="primary" size="small" @click="handleGoToChat(currentCandidate)">
+                  <ArtSvgIcon icon="ri:message-line" class="mr-1" />
+                  去沟通
+                </ElButton>
+              </div>
             </div>
           </template>
           <ElDescriptions :column="2" border>
@@ -443,6 +459,7 @@
 
 <script setup lang="ts">
   import { ref, computed, h, onMounted, watch } from 'vue'
+  import { useRouter } from 'vue-router'
   import {
     ElTag,
     ElMessage,
@@ -468,11 +485,13 @@
     ElTimeline,
     ElTimelineItem,
     ElEmpty,
-    ElDrawer
+    ElDrawer,
+    ElPagination
   } from 'element-plus'
   import ArtSearchBar from '@/components/core/forms/art-search-bar/index.vue'
   import ArtTable from '@/components/core/tables/art-table/index.vue'
   import ArtTableHeader from '@/components/core/tables/art-table-header/index.vue'
+  import ArtSvgIcon from '@/components/core/base/art-svg-icon/index.vue'
   import {
     fetchGetApplicationList,
     fetchUpdateApplicationStatus,
@@ -489,6 +508,7 @@
 
   defineOptions({ name: 'CandidateProcess' })
 
+  const router = useRouter()
   const searchBarRef = ref()
   const activeTab = ref('pending')
 
@@ -496,7 +516,6 @@
   const searchForm = ref({
     keyword: '',
     position: '',
-    status: '',
     dateRange: ''
   })
 
@@ -515,23 +534,6 @@
       type: 'input',
       placeholder: '请输入岗位名称',
       clearable: true
-    },
-    {
-      label: '状态',
-      key: 'status',
-      type: 'select',
-      props: {
-        placeholder: '请选择状态',
-        options: [
-          { label: '待处理', value: 'pending' },
-          { label: '已查看', value: 'viewed' },
-          { label: '面试中', value: 'interviewing' },
-          { label: '面试通过', value: 'finalPass' },
-          { label: '已录用', value: 'hired' },
-          { label: '淘汰', value: 'archived' }
-        ],
-        clearable: true
-      }
     },
     {
       label: '投递时间',
@@ -553,7 +555,6 @@
     size: 10,
     total: 0
   })
-  const selectedRows = ref<ApplicationItem[]>([])
 
   // 各标签页数量
   const pendingCount = ref(0)
@@ -562,6 +563,7 @@
   const finalPassCount = ref(0)
   const hiredCount = ref(0)
   const archivedCount = ref(0)
+  const rejectedCount = ref(0)
 
   // 对话框状态
   const rejectDialogVisible = ref(false)
@@ -663,7 +665,8 @@
     interviewing: { type: 'primary', text: '面试中' },
     finalPass: { type: 'success', text: '面试通过' },
     hired: { type: 'success', text: '已录用' },
-    archived: { type: 'info', text: '淘汰' }
+    archived: { type: 'info', text: '淘汰' },
+    rejected: { type: 'info', text: '被拒绝' }
   }
 
   const getStatusConfig = (status: string) => {
@@ -723,10 +726,6 @@
       activeTab.value === 'finalPass'
 
     return [
-      {
-        type: 'selection',
-        width: 55
-      },
       {
         prop: 'applicant_name',
         label: '候选人',
@@ -840,6 +839,7 @@
           finalPassCount.value = res.counts.finalPass || 0
           hiredCount.value = res.counts.hired || 0
           archivedCount.value = res.counts.archived || 0
+          rejectedCount.value = res.counts.rejected || 0
         }
       }
     } catch (error) {
@@ -890,20 +890,6 @@
   // 刷新数据
   const refreshData = () => {
     getData()
-  }
-
-  // 选择变化
-  const handleSelectionChange = (rows: any[]) => {
-    selectedRows.value = rows
-  }
-
-  // 批量操作
-  const handleBatchAction = () => {
-    if (selectedRows.value.length === 0) {
-      ElMessage.warning('请先选择候选人')
-      return
-    }
-    ElMessage.info(`批量操作功能开发中，已选择 ${selectedRows.value.length} 人`)
   }
 
   // 导出数据
@@ -1135,6 +1121,32 @@
     }
   }
 
+  // 跳转到聊天页面
+  const handleGoToChat = (row: any) => {
+    // 将目标用户信息存储到 sessionStorage
+    sessionStorage.setItem(
+      'chatTargetUser',
+      JSON.stringify({
+        id: row.applicant_id,
+        username: row.applicant_name,
+        realname: row.applicant_name,
+        avatar: row.applicant_avatar || '',
+        account: 'user',
+        online: row.is_online || false
+      })
+    )
+
+    // 添加跳转标记
+    sessionStorage.setItem('from_candidate_page', 'true')
+
+    // 关闭详情抽屉
+    detailDrawerVisible.value = false
+
+    // 跳转到聊天页面
+    router.push({ name: 'Chat' })
+    ElMessage.success('已跳转到聊天页面')
+  }
+
   // 初始化
   onMounted(() => {
     getData()
@@ -1144,6 +1156,52 @@
 <style scoped lang="scss">
   .candidate-process-page {
     padding: 20px;
+
+    .candidate-card {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+      margin-top: 12px;
+
+      :deep(.el-card__body) {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 0;
+      }
+    }
+
+    .card-header-wrapper {
+      flex-shrink: 0;
+      padding: 16px 16px 0;
+    }
+
+    .card-tabs {
+      margin-top: 12px;
+    }
+
+    .table-wrapper {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 0;
+      padding: 16px;
+
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: var(--el-border-color);
+        border-radius: 3px;
+
+        &:hover {
+          background: var(--el-border-color-darker);
+        }
+      }
+    }
 
     .pending-tab {
       color: var(--el-color-warning);
@@ -1283,6 +1341,21 @@
         font-size: 16px;
         font-weight: 600;
       }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+    }
+
+    .pagination-wrapper {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+      padding: 12px 16px;
+      border-top: 1px solid var(--el-border-color-lighter);
+      background: var(--el-bg-color);
     }
 
     .resume-content {

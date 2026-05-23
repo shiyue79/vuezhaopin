@@ -31,16 +31,6 @@ export const jobRoutes: AppRouteRecord = {
       }
     },
     {
-      path: 'enterprise',
-      name: 'Enterprise',
-      component: '/job/enterprise',
-      meta: {
-        title: 'menus.job.enterprise',
-        icon: 'ri:building-4-line',
-        keepAlive: true
-      }
-    },
-    {
       path: 'detail',
       name: 'JobDetail',
       component: '/job/detail',
@@ -49,6 +39,16 @@ export const jobRoutes: AppRouteRecord = {
         icon: 'ri:file-text-line',
         isHide: true,
         keepAlive: false
+      }
+    },
+    {
+      path: 'favorite',
+      name: 'JobFavorite',
+      component: '/job/favorite',
+      meta: {
+        title: 'menus.job.favorite',
+        icon: 'ri:star-line',
+        keepAlive: true
       }
     }
   ]

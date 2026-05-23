@@ -25,6 +25,18 @@ export const staticRoutes: AppRouteRecordRaw[] = [
     meta: { title: 'menus.register.title', isHideTab: true }
   },
   {
+    path: '/register/admin',
+    name: 'RegisterAdmin',
+    component: () => import('@views/auth/register/admin-register.vue'),
+    meta: { title: '招聘者注册', isHideTab: true }
+  },
+  {
+    path: '/register/user',
+    name: 'RegisterUser',
+    component: () => import('@views/auth/register/user-register.vue'),
+    meta: { title: '求职者注册', isHideTab: true }
+  },
+  {
     path: '/forget-password',
     name: 'ForgetPassword',
     component: () => import('@views/auth/forget-password/index.vue'),
@@ -47,20 +59,5 @@ export const staticRoutes: AppRouteRecordRaw[] = [
     name: 'Exception500',
     component: () => import('@views/exception/500/index.vue'),
     meta: { title: '500', isHideTab: true }
-  },
-  {
-    path: '/outside',
-    component: () => import('@views/index/index.vue'),
-    name: 'Outside',
-    meta: { title: 'menus.outside.title' },
-    children: [
-      // iframe 内嵌页面
-      {
-        path: '/outside/iframe/:path',
-        name: 'Iframe',
-        component: () => import('@/views/outside/Iframe.vue'),
-        meta: { title: 'iframe' }
-      }
-    ]
   }
 ]

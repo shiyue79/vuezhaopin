@@ -1,5 +1,7 @@
 import request from '@/utils/http'
 
+// ==================== 招聘者端接口 ====================
+
 export interface ApplicationSearchParams {
   page?: number
   size?: number
@@ -48,8 +50,103 @@ export interface ApplicationListResponse {
     finalPass: number
     hired: number
     archived: number
+    rejected: number
   }
 }
+
+// ==================== 求职者端接口 ====================
+
+export interface ApplicantSearchParams {
+  page?: number
+  size?: number
+  keyword?: string
+  status?: string
+  startDate?: string
+}
+
+export interface ApplicationProgress {
+  status: string
+  title: string
+  time: string
+  detail?: string
+}
+
+export interface InterviewInfo {
+  time: string
+  location: string
+  contact: string
+  phone: string
+  remark?: string
+}
+
+export interface ApplicantApplicationItem {
+  id: number
+  job_title: string
+  company_name: string
+  status: string
+  apply_time: string
+  expected_salary?: string
+  interview_stages?: InterviewStage[]
+  current_stage_index?: number
+  interview_info?: InterviewInfo
+  reject_reason?: string
+}
+
+export interface ApplicantListResponse {
+  applications: ApplicantApplicationItem[]
+  pagination: {
+    current: number
+    current_page: number
+    total: number
+    total_pages?: number
+  }
+  counts: {
+    total: number
+    viewed: number
+    interview: number
+    passed: number
+    hired: number
+    rejected: number
+  }
+}
+
+// ==================== 求职者端 API 函数 ====================
+
+/**
+ * 获取我的投递列表
+ * @param params 查询参数
+ * @returns 投递列表数据
+ */
+export function fetchList(params: ApplicantSearchParams) {
+  return request.get<ApplicantListResponse>({
+    url: '/myApp/applications/listApply/',
+    params
+  })
+}
+/**
+ * 拒绝面试邀请
+ * @param id 投递ID
+ * @returns 响应结果
+ */
+export function fetchRejectInterview(id: number) {
+  return request.post<any>({
+    url: '/myApp/applications/rejectInterview/',
+    data: { id }
+  })
+}
+/**
+ * 拒绝录取邀请
+ * @param id 投递ID
+ * @returns 响应结果
+ */
+export function fetchRejectHired(id: number) {
+  return request.post<any>({
+    url: '/myApp/applications/rejectHired/',
+    data: { id }
+  })
+}
+
+// ==================== 招聘者端 API 函数 ====================
 
 /**
  * 获取候选人申请列表
@@ -162,22 +259,9 @@ export function fetchRemoveTag(id: number, tag: string) {
  * @param action 操作类型
  * @returns 响应结果
  */
-export function fetchBatchOperation(ids: number[], action: string) {
+export function fetchExportApplications(ids: number[], action: string) {
   return request.post<any>({
     url: '/myApp/applications/batchOperation/',
     data: { ids, action }
-  })
-}
-
-/**
- * 导出候选人数据
- * @param params 查询参数
- * @returns 导出文件
- */
-export function fetchExportApplications(params: ApplicationSearchParams) {
-  return request.get<Blob>({
-    url: '/myApp/applications/export/',
-    params,
-    responseType: 'blob'
   })
 }
