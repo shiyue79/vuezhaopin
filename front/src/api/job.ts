@@ -349,3 +349,28 @@ export function fetchGetViewHistory(params: JobListParams) {
     params
   })
 }
+
+export interface RecommendJobParams {
+  limit?: number
+}
+
+export interface RecommendJobItem extends JobItem {
+  matchScore: number
+}
+
+export interface RecommendJobResponse {
+  jobs: RecommendJobItem[]
+  total: number
+}
+
+/**
+ * 获取智能推荐岗位列表
+ * @param params 查询参数（包含推荐数量）
+ * @returns 推荐岗位列表数据
+ */
+export function fetchGetRecommendJobs(params: RecommendJobParams) {
+  return request.get<RecommendJobResponse>({
+    url: '/myApp/jobs/recommend/',
+    params
+  })
+}

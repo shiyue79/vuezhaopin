@@ -19,12 +19,6 @@ export const staticRoutes: AppRouteRecordRaw[] = [
     meta: { title: 'menus.login.title', isHideTab: true }
   },
   {
-    path: '/register',
-    name: 'Register',
-    component: () => import('@views/auth/register/index.vue'),
-    meta: { title: 'menus.register.title', isHideTab: true }
-  },
-  {
     path: '/register/admin',
     name: 'RegisterAdmin',
     component: () => import('@views/auth/register/admin-register.vue'),
