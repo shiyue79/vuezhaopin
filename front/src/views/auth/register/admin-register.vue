@@ -144,7 +144,7 @@
   import { Plus } from '@element-plus/icons-vue'
   import { useI18n } from 'vue-i18n'
   import type { FormInstance, FormRules } from 'element-plus'
-  import { fetchRegisterAdmin, fetchCreateCompany, fetchSearchCompany, fetchGetCompanyList } from '@/api/auth'
+  import { fetchRegisterAdmin, fetchCreateCompany, fetchSearchCompany } from '@/api/auth'
   import { ElMessage } from 'element-plus'
 
   defineOptions({ name: 'RegisterAdmin' })
@@ -205,38 +205,13 @@
   // 公司搜索文本
   const companySearchText = ref('')
 
-  // 公司列表
-  const companyList = ref<CompanyItem[]>([])
-
   // 选中的完整公司信息
   const selectedCompanyData = ref<CompanyItem | null>(null)
 
   // 获取选中的公司
   const selectedCompany = computed(() => {
     if (!formData.companyId) return null
-    return (
-      selectedCompanyData.value ||
-      companyList.value.find((c) => c.id === formData.companyId) ||
-      null
-    )
-  })
-
-  // 加载初始公司列表
-  const loadInitialCompanies = async () => {
-    try {
-      companyLoading.value = true
-      const data = await fetchGetCompanyList()
-      companyList.value = data || []
-    } catch (error) {
-      console.error('加载公司列表失败:', error)
-    } finally {
-      companyLoading.value = false
-    }
-  }
-
-  // 组件挂载时加载公司列表
-  onMounted(() => {
-    loadInitialCompanies()
+    return selectedCompanyData.value || null
   })
 
   // 验证密码
@@ -312,20 +287,10 @@
 
   // 搜索公司（用于ElAutocomplete）
   const querySearchCompany = async (queryString: string, cb: (results: any[]) => void) => {
-    if (!queryString) {
-      // 如果没有输入，显示所有公司
-      cb(
-        companyList.value.map((item) => ({
-          ...item,
-          value: item.name
-        }))
-      )
-      return
-    }
-
     companyLoading.value = true
     try {
-      const data = await fetchSearchCompany(queryString)
+      // 无论是否有输入，都调用搜索接口
+      const data = await fetchSearchCompany(queryString || '')
       const results = (data || []).map((item) => ({
         ...item,
         value: item.name

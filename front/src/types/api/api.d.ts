@@ -82,9 +82,9 @@ declare namespace Api {
       userId: number
       username: string
       realName: string
-      email: string
-      avatar?: string
+      email?: string
       mobile?: string
+      avatar?: string
       sex?: string
       age?: number
       education?: string
@@ -92,6 +92,10 @@ declare namespace Api {
       work?: string
       city?: string
       resume?: string
+      // 管理员专属字段
+      position?: string
+      company?: number
+      comName?: string
     }
 
     /** 更新用户信息参数 */

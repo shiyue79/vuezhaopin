@@ -213,8 +213,8 @@ function handleLoginStatus(
   userStore: ReturnType<typeof useUserStore>,
   next: NavigationGuardNext
 ): boolean {
-  // 访问登录页，直接放行
-  if (to.path === RoutesAlias.Login) {
+  // 访问登录页或注册页，直接放行
+  if (to.path === RoutesAlias.Login || to.path.startsWith('/register')) {
     // 如果是从 500 页面过来，重置状态
     if (routeInitFailed && from.name === 'Exception500') {
       resetRouteInitState()
