@@ -585,10 +585,10 @@
     sessionStorage.setItem(
       'chatTargetUser',
       JSON.stringify({
-        id: row.id,
-        username: row.company_name,
+        id: row.staffId,
+        username: row.manager_name,
         avatar: '',
-        account: 'enterprise',
+        account: 'admin',
         online: false
       })
     )
