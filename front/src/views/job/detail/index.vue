@@ -297,14 +297,12 @@
         publishTime: data.publishTime || '',
         delete: data.delete || 0,
         companyDescription: data.companyDescription || '',
-        isFavorited: data.isFavorited || false
+        isFavorited: data.isFavorited || false,
+        hasApplied: data.hasApplied || false
       }
 
-      // 检查是否已投递（可以从 sessionStorage 或后端获取）
-      const appliedJobs = JSON.parse(sessionStorage.getItem('appliedJobs') || '[]')
-      hasApplied.value = appliedJobs.includes(jobId.value)
-
-      // 从岗位详情数据中获取收藏状态
+      // 从岗位详情数据中获取投递状态和收藏状态
+      hasApplied.value = data.hasApplied || false
       isFavorited.value = data.isFavorited || false
     } catch (error) {
       console.error('获取岗位详情失败:', error)
@@ -335,13 +333,6 @@
     try {
       await fetchApplyForJob(jobId.value)
       hasApplied.value = true
-
-      // 记录已投递的岗位
-      const appliedJobs = JSON.parse(sessionStorage.getItem('appliedJobs') || '[]')
-      if (!appliedJobs.includes(jobId.value)) {
-        appliedJobs.push(jobId.value)
-        sessionStorage.setItem('appliedJobs', JSON.stringify(appliedJobs))
-      }
 
       ElMessage.success('投递成功')
     } catch (error) {

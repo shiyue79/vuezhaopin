@@ -82,6 +82,7 @@ export interface JobDetail {
   recruiterOnline?: boolean
   certified?: boolean
   isFavorited?: boolean
+  hasApplied?: boolean
 }
 
 export interface PositionItem {

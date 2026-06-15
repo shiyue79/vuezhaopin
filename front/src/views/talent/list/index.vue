@@ -12,18 +12,6 @@
     <ElCard class="art-table-card">
       <!-- 表格头部 -->
       <ArtTableHeader :loading="loading" @refresh="refreshData" :showColumnSetting="false">
-        <template #left>
-          <ElSpace wrap>
-            <ElButton @click="handleBatchContact" v-ripple>
-              <ArtSvgIcon icon="ri:message-line" class="mr-1" />
-              批量联系
-            </ElButton>
-            <ElButton @click="handleExportTalents" v-ripple>
-              <ArtSvgIcon icon="ri:download-line" class="mr-1" />
-              导出简历
-            </ElButton>
-          </ElSpace>
-        </template>
       </ArtTableHeader>
 
       <!-- 人才卡片列表 -->
@@ -36,29 +24,12 @@
           [`table-size-${tableStore.tableSize}`]: true
         }"
       >
-        <!-- 表头 -->
-        <div class="table-header">
-          <ElCheckbox v-model="selectAll" @change="handleSelectAll" />
-          <span class="header-text">全选</span>
-          <span class="selected-count" v-if="selectedTalents.length > 0">
-            已选择 {{ selectedTalents.length }} 项
-          </span>
-        </div>
-
         <div
           v-for="(item, index) in data"
           :key="item.id"
           class="talent-card"
-          :class="{ selected: selectedTalents.includes(item.id) }"
           @click="viewTalentDetail(item)"
         >
-          <ElCheckbox
-            :model-value="selectedTalents.includes(item.id)"
-            @change="(val) => handleSelectTalent(item.id, val)"
-            @click.stop
-            class="card-checkbox"
-          />
-
           <!-- 卡片头部 -->
           <div class="card-header">
             <div class="header-left">
@@ -253,13 +224,11 @@
     ElTag,
     ElMessage,
     ElButton,
-    ElSpace,
     ElRow,
     ElCol,
     ElDialog,
     ElEmpty,
-    ElPagination,
-    type CheckboxValueType
+    ElPagination
   } from 'element-plus'
   import ArtSearchBar from '@/components/core/forms/art-search-bar/index.vue'
   import { useTableStore } from '@/store/modules/table'
@@ -273,8 +242,6 @@
   const searchBarRef = ref()
   const detailVisible = ref(false)
   const currentTalent = ref<TalentItem | null>(null)
-  const selectAll = ref(false)
-  const selectedTalents = ref<number[]>([])
   // 搜索表单
   const searchForm = ref({
     keyword: '',
@@ -485,27 +452,6 @@
     getData()
   }
 
-  // 全选/取消全选
-  const handleSelectAll = (val: CheckboxValueType) => {
-    if (typeof val === 'boolean' && val) {
-      selectedTalents.value = data.value.map((item) => item.id)
-    } else {
-      selectedTalents.value = []
-    }
-  }
-
-  // 选择单个候选人
-  const handleSelectTalent = (id: number, checked: CheckboxValueType) => {
-    if (typeof checked === 'boolean' && checked) {
-      if (!selectedTalents.value.includes(id)) {
-        selectedTalents.value.push(id)
-      }
-    } else {
-      selectedTalents.value = selectedTalents.value.filter((item) => item !== id)
-    }
-    selectAll.value = selectedTalents.value.length === data.value.length && data.value.length > 0
-  }
-
   // 查看候选人详情
   const viewTalentDetail = async (row: TalentItem) => {
     currentTalent.value = row
@@ -602,19 +548,6 @@
     }
   }
 
-  const handleBatchContact = () => {
-    if (selectedTalents.value.length === 0) {
-      ElMessage.warning('请先选择要联系的候选人')
-      return
-    }
-    ElMessage.info(`批量联系功能开发中，已选择 ${selectedTalents.value.length} 人`)
-  }
-
-  // 导出简历
-  const handleExportTalents = () => {
-    ElMessage.info('导出简历功能开发中')
-  }
-
   // 初始化
   getData()
 
@@ -693,24 +626,6 @@
       }
 
       .table-header {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 16px;
-        margin-bottom: 12px;
-        background: var(--el-fill-color-light);
-        border-radius: 8px;
-
-        .header-text {
-          font-size: 14px;
-          color: var(--el-text-color-regular);
-        }
-
-        .selected-count {
-          font-size: 14px;
-          color: var(--el-color-primary);
-          font-weight: 500;
-        }
       }
 
       .talent-card {
@@ -723,22 +638,10 @@
         cursor: pointer;
         position: relative;
 
-        &.selected {
-          border-color: var(--el-color-primary);
-          background: var(--el-color-primary-light-9);
-        }
-
         &:hover {
           box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
           border-color: var(--el-color-primary-light-7);
           transform: translateY(-2px);
-        }
-
-        .card-checkbox {
-          position: absolute;
-          top: 20px;
-          left: 20px;
-          z-index: 10;
         }
 
         .card-header {
