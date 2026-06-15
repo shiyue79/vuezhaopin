@@ -110,7 +110,9 @@
         }
       },
       legend: {
-        data: lineData.value
+        data: lineData.value,
+        bottom: 0,
+        left: 'center'
       },
       xAxis: [
         {
@@ -137,9 +139,10 @@
           },
           axisLabel: {
             interval: 0,
-            rotate: 30,
-            fontSize: 10,
-            margin: 10
+            rotate: 45,
+            fontSize: 9,
+            margin: 12,
+            color: '#666'
           },
           axisTick: {
             alignWithLabel: true
@@ -248,7 +251,9 @@
         }
       },
       legend: {
-        data: lineDa.value
+        data: lineDa.value,
+        bottom: 0,
+        left: 'center'
       },
       xAxis: [
         {
@@ -275,9 +280,10 @@
           },
           axisLabel: {
             interval: 0,
-            rotate: 30,
-            fontSize: 10,
-            margin: 10
+            rotate: 45,
+            fontSize: 9,
+            margin: 12,
+            color: '#666'
           },
           axisTick: {
             alignWithLabel: true
@@ -370,9 +376,6 @@
     const maxCount = Math.max(...bonusData.value.map((item) => item.value))
 
     const option = {
-      title: {
-        text: '年底多薪漏斗图'
-      },
       tooltip: {
         trigger: 'item',
         formatter: '{a} <br/>{b} : {c} 个'
